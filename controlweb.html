@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <title>Liyavi Admin | Secure Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-100">
+
+    <div id="admin-login-overlay" class="fixed inset-0 bg-stone-900 z-[9999] flex items-center justify-center p-6">
+        <div class="bg-white p-10 rounded-[2.5rem] w-full max-w-md shadow-2xl">
+            <h2 class="text-3xl font-black mb-8 text-center uppercase tracking-tighter">Admin Portal</h2>
+            <input type="text" id="adm-user" placeholder="Username" class="w-full p-4 bg-slate-50 border rounded-2xl mb-4 outline-none focus:ring-2 ring-teal-500">
+            <input type="password" id="adm-pass" placeholder="Password" class="w-full p-4 bg-slate-50 border rounded-2xl mb-6 outline-none focus:ring-2 ring-teal-500">
+            <button onclick="checkAuth()" class="w-full bg-stone-900 text-white py-5 rounded-2xl font-bold text-lg hover:bg-teal-600 transition">Unlock Console</button>
+            <p id="err" class="text-red-500 text-center mt-4 hidden font-bold">Access Denied!</p>
+        </div>
+    </div>
+
+    <div id="admin-content" class="hidden p-6 md:p-10 max-w-7xl mx-auto space-y-10">
+        
+        <header class="bg-stone-900 text-white p-10 rounded-[3rem] flex justify-between items-center shadow-2xl">
+            <div><h1 class="text-3xl font-black uppercase">Liyavi v7.0</h1><p class="text-teal-400 text-xs font-bold uppercase tracking-widest">Enterprise Console</p></div>
+            <button onclick="sessionStorage.clear(); location.reload();" class="bg-white/10 px-6 py-2 rounded-full font-bold text-xs hover:bg-red-500 transition">LOGOUT</button>
+        </header>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div class="bg-white p-8 rounded-[2rem] border text-center shadow-lg"><span class="text-[10px] font-black uppercase text-stone-400 block mb-2">Total Books</span><h2 id="st-books" class="text-3xl font-black">0</h2></div>
+            <div class="bg-white p-8 rounded-[2rem] border text-center shadow-lg"><span class="text-[10px] font-black uppercase text-stone-400 block mb-2">Total Users</span><h2 id="st-users" class="text-3xl font-black">0</h2></div>
+            <div class="bg-white p-8 rounded-[2rem] border text-center shadow-lg"><span class="text-[10px] font-black uppercase text-stone-400 block mb-2">Pending Orders</span><h2 id="st-orders" class="text-3xl font-black text-teal-600">0</h2></div>
+            <div class="bg-white p-8 rounded-[2rem] border text-center shadow-lg"><span class="text-[10px] font-black uppercase text-stone-400 block mb-2">Low Stock</span><h2 id="st-low" class="text-3xl font-black text-red-500">0</h2></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-4 space-y-8">
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border">
+                    <h2 class="text-sm font-black text-teal-600 uppercase mb-6 tracking-widest">Global Settings</h2>
+                    <input type="text" id="set-ann" placeholder="Announcement Message" class="w-full p-4 bg-slate-50 border rounded-2xl mb-4 text-xs">
+                    <input type="text" id="set-title" placeholder="Banner Text" class="w-full p-4 bg-slate-50 border rounded-2xl mb-4 text-xs">
+                    <div class="p-4 border-2 border-dashed rounded-3xl text-center bg-stone-50 mb-4">
+                        <input type="file" id="hero-up" class="text-[10px] mb-2"><img id="crop-hero" class="hidden">
+                        <button id="btn-hero" class="bg-teal-600 text-white px-4 py-1 rounded-lg text-[10px] hidden font-bold">Resize HQ</button>
+                    </div>
+                    <button onclick="saveSettings()" class="w-full bg-stone-900 text-white py-4 rounded-2xl font-bold text-sm">Update Web</button>
+                </div>
+
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border">
+                    <h2 class="text-sm font-black text-teal-600 uppercase mb-6 tracking-widest">Categories</h2>
+                    <div class="flex gap-2 mb-4"><input type="text" id="new-cat" class="flex-1 p-3 bg-slate-50 border rounded-xl text-xs"><button onclick="addCat()" class="bg-teal-600 text-white px-4 rounded-xl font-bold">+</button></div>
+                    <div id="cat-list" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 space-y-8">
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border">
+                    <h2 class="text-sm font-black text-teal-600 uppercase mb-6 tracking-widest">Live Order Manager</h2>
+                    <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50"><tr><th class="p-4">User</th><th>Book</th><th>Date</th><th>Status</th></tr></thead><tbody id="order-table"></tbody></table></div>
+                </div>
+
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border">
+                    <h2 class="text-sm font-black text-teal-600 uppercase mb-6 tracking-widest">Publish New Book</h2>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="p-title" placeholder="Title" class="p-4 bg-slate-50 border rounded-2xl text-xs">
+                        <input type="number" id="p-price" placeholder="Price" class="p-4 bg-slate-50 border rounded-2xl text-xs">
+                        <select id="p-cat-select" class="p-4 bg-slate-50 border rounded-2xl text-xs font-bold"></select>
+                        <input type="number" id="p-stock" placeholder="Stock" class="p-4 bg-slate-50 border rounded-2xl text-xs">
+                    </div>
+                    <textarea id="p-desc" placeholder="Summary" class="w-full p-4 bg-slate-50 border rounded-2xl h-20 mb-4 text-xs"></textarea>
+                    <div class="p-6 border-2 border-dashed rounded-3xl text-center bg-stone-50"><input type="file" id="book-up" class="text-xs mb-4"><img id="crop-book" class="hidden"><button id="btn-book" class="bg-teal-600 text-white px-6 py-2 rounded-xl text-xs hidden font-bold">Crop Cover</button></div>
+                    <button onclick="saveBook()" class="w-full bg-teal-800 text-white py-5 rounded-3xl font-black mt-6 shadow-xl">PUBLISH PRODUCT</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-8 rounded-[3rem] shadow-xl border">
+            <h2 class="text-sm font-black text-teal-600 uppercase mb-6 tracking-widest">Active Users List</h2>
+            <div id="user-list" class="grid grid-cols-2 md:grid-cols-5 gap-4"></div>
+        </div>
+
+        <div class="bg-white p-8 rounded-[3rem] shadow-xl border">
+            <h2 class="text-sm font-black text-teal-600 uppercase mb-8 tracking-widest">Inventory List</h2>
+            <div id="admin-shelf" class="grid grid-cols-2 md:grid-cols-6 gap-6"></div>
+        </div>
+    </div>
+
+    <script>
+        function checkAuth() {
+            if(document.getElementById('adm-user').value === 'admin' && document.getElementById('adm-pass').value === '19480204') {
+                document.getElementById('admin-login-overlay').style.display = 'none';
+                document.getElementById('admin-content').style.display = 'block';
+                sessionStorage.setItem('adm_log', '1'); render();
+            } else { document.getElementById('err').classList.remove('hidden'); }
+        }
+        if(sessionStorage.getItem('adm_log')) { document.getElementById('admin-login-overlay').style.display = 'none'; document.getElementById('admin-content').style.display = 'block'; }
+
+        let allBooks = JSON.parse(localStorage.getItem('liyavi_books')) || [];
+        let allUsers = JSON.parse(localStorage.getItem('liyavi_all_users')) || [];
+        let orders = JSON.parse(localStorage.getItem('liyavi_orders')) || [];
+        let categories = JSON.parse(localStorage.getItem('liyavi_cats')) || ['නව කතා', 'කෙටි කතා'];
+        let cropH, cropB, hUrl = '', bUrl = '';
+
+        document.getElementById('hero-up').onchange = (e) => {
+            const r = new FileReader(); r.onload = () => {
+                const img = document.getElementById('crop-hero'); img.src = r.result; img.classList.remove('hidden');
+                document.getElementById('btn-hero').classList.remove('hidden');
+                if(cropH) cropH.destroy(); cropH = new Cropper(img, { aspectRatio: 16/9 });
+            }; r.readAsDataURL(e.target.files[0]);
+        };
+        document.getElementById('btn-hero').onclick = () => { hUrl = cropH.getCroppedCanvas({ width: 1920, height: 1080 }).toDataURL('image/jpeg', 1.0); alert("HQ Ready"); };
+
+        document.getElementById('book-up').onchange = (e) => {
+            const r = new FileReader(); r.onload = () => {
+                const img = document.getElementById('crop-book'); img.src = r.result; img.classList.remove('hidden');
+                document.getElementById('btn-book').classList.remove('hidden');
+                if(cropB) cropB.destroy(); cropB = new Cropper(img, { aspectRatio: 3/4 });
+            }; r.readAsDataURL(e.target.files[0]);
+        };
+        document.getElementById('btn-book').onclick = () => { bUrl = cropB.getCroppedCanvas({ width: 600, height: 800 }).toDataURL('image/jpeg', 0.9); alert("Cover Ready"); };
+
+        function saveSettings() {
+            let s = JSON.parse(localStorage.getItem('liyavi_settings')) || {};
+            s.announcement = document.getElementById('set-ann').value;
+            s.mainTitle = document.getElementById('set-title').value;
+            if(hUrl) s.bgUrl = hUrl;
+            localStorage.setItem('liyavi_settings', JSON.stringify(s)); alert("Web Updated");
+        }
+
+        function addCat() { let v = document.getElementById('new-cat').value; if(v){ categories.push(v); localStorage.setItem('liyavi_cats', JSON.stringify(categories)); render(); } }
+
+        function saveBook() {
+            const b = { title: document.getElementById('p-title').value, author: 'Liyavi Author', price: document.getElementById('p-price').value, stock: parseInt(document.getElementById('p-stock').value), category: document.getElementById('p-cat-select').value, desc: document.getElementById('p-desc').value, cover: bUrl };
+            allBooks.unshift(b); localStorage.setItem('liyavi_books', JSON.stringify(allBooks)); location.reload();
+        }
+
+        function render() {
+            document.getElementById('st-books').innerText = allBooks.length;
+            document.getElementById('st-users').innerText = allUsers.length;
+            document.getElementById('st-orders').innerText = orders.filter(o => o.status === 'Pending').length;
+            document.getElementById('st-low').innerText = allBooks.filter(b => b.stock < 5).length;
+            
+            document.getElementById('cat-list').innerHTML = categories.map(c => `<span class="bg-stone-200 px-3 py-1 rounded-full text-[10px] font-bold">${c}</span>`).join('');
+            document.getElementById('p-cat-select').innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            
+            document.getElementById('order-table').innerHTML = orders.map((o, i) => `<tr class="border-b"> <td class="p-4 font-bold">${o.user}</td> <td>${o.book}</td> <td>${o.date}</td> <td><span class="text-teal-600 font-bold">${o.status}</span></td> </tr>`).join('');
+            
+            document.getElementById('user-list').innerHTML = allUsers.map(u => `<div class="bg-stone-50 p-4 rounded-2xl border text-center"><p class="font-bold text-xs">${u.name}</p><p class="text-[10px] text-teal-600">${u.points} Points</p></div>`).join('');
+            
+            document.getElementById('admin-shelf').innerHTML = allBooks.map((b, i) => `<div class="relative bg-slate-50 p-2 rounded-2xl border group"><button onclick="del(${i})" class="absolute -top-2 -right-2 bg-red-500 text-white w-6 h-6 rounded-full text-xs">✕</button><img src="${b.cover}" class="w-full h-32 object-cover rounded-xl mb-2"><p class="text-[9px] font-bold truncate">${b.title}</p></div>`).join('');
+        }
+        function del(i) { allBooks.splice(i,1); localStorage.setItem('liyavi_books', JSON.stringify(allBooks)); render(); }
+        render();
+    </script>
+</body>
+</html>

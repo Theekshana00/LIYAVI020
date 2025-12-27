@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liyavi | පොත් කියවන අලුත්ම කලාව</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/typed.js@2.1.0/dist/typed.umd.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; transition: 0.3s; scroll-behavior: smooth; }
+        .dark-mode { background-color: #121212; color: #e5e7eb; }
+        .dark-mode nav, .dark-mode #announcement { background-color: #1a1a1a; border-color: #333; }
+        .dark-mode .bg-white { background-color: #1e1e1e; border-color: #333; color: white; }
+        .classic-title { font-family: 'Playfair Display', serif; }
+        .sidenav { height: 100%; width: 0; position: fixed; z-index: 1001; top: 0; left: 0; background-color: #111; overflow-x: hidden; transition: 0.5s; padding-top: 60px; }
+        .sidenav a { padding: 12px 30px; font-size: 15px; color: #aaa; display: block; border-bottom: 1px solid #222; }
+        #welcome-screen { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 1s; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(15px); padding: 20px; }
+        .scroll-container { display: flex; animation: scroll 35s linear infinite; width: max-content; }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        #hero-section { background-size: cover; background-position: center; image-rendering: -webkit-optimize-contrast; }
+    </style>
+</head>
+<body class="bg-[#faf9f6]">
+
+    <div id="announcement" class="bg-teal-600 text-white text-[11px] font-bold py-2 px-6 text-center tracking-widest uppercase overflow-hidden">
+        <p id="ann-text">Welcome to Liyavi Premium Digital Library</p>
+    </div>
+
+    <div id="welcome-screen">
+        <h1 class="text-white text-3xl md:text-5xl classic-title text-center px-6">Liyavi Library</h1>
+        <div class="w-48 bg-zinc-800 h-1 mt-8 rounded-full overflow-hidden"><div id="loader" class="bg-teal-500 h-full w-0 transition-all duration-[2000ms]"></div></div>
+    </div>
+
+    <div id="mySidenav" class="sidenav text-white">
+        <a href="javascript:void(0)" class="text-4xl absolute top-5 right-5 text-teal-500" onclick="closeNav()">&times;</a>
+        <h2 class="px-8 text-teal-500 font-bold mb-6 text-xs uppercase tracking-widest mt-10">පොත් වර්ග</h2>
+        <div id="side-cats"></div>
+    </div>
+
+    <nav class="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b px-6 h-20 flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <button onclick="openNav()" class="p-2 hover:bg-stone-100 rounded-full">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <h1 class="text-3xl classic-title font-bold text-stone-800 tracking-tighter">Liyavi</h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <div id="point-box" class="hidden bg-teal-50 px-4 py-1 rounded-full border border-teal-200">
+                <span id="user-points" class="font-black text-teal-800">0</span> <span class="text-[10px] font-bold text-teal-600">PTS</span>
+            </div>
+            <button onclick="toggleDarkMode()" class="p-2 text-xl">🌙</button>
+            <button onclick="openAuth()" id="login-btn" class="bg-stone-900 text-white px-5 py-2 rounded-full text-xs font-bold">LOGIN</button>
+        </div>
+    </nav>
+
+    <header id="hero-section" class="relative h-[500px] flex items-center justify-center text-center">
+        <div class="z-10 px-6"><h2 class="text-4xl md:text-7xl font-bold text-white mb-6 classic-title drop-shadow-2xl"><span id="typed-text"></span></h2></div>
+    </header>
+
+    <div class="py-12 bg-white overflow-hidden border-y border-stone-100">
+        <div class="scroll-container" id="recent-scroll"></div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-6 py-20">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+            <h3 class="text-2xl font-bold border-l-8 border-teal-600 pl-5 classic-title">අපගේ එකතුව</h3>
+            <input type="text" id="searchBar" onkeyup="renderBooks()" placeholder="පොත් සොයන්න..." class="bg-white border px-6 py-2 rounded-full w-full md:w-64 outline-none focus:ring-2 ring-teal-500">
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-10" id="main-shelf"></div>
+    </main>
+
+    <div id="book-modal" class="modal">
+        <div class="bg-white rounded-[2rem] w-full max-w-5xl flex flex-col md:flex-row overflow-hidden shadow-2xl relative max-h-[90vh]">
+            <button onclick="closeModal()" class="absolute top-6 right-8 text-3xl">&times;</button>
+            <div class="md:w-1/2 bg-stone-100 flex items-center justify-center p-8"><img id="m-img" class="max-h-[450px] rounded-xl shadow-2xl"></div>
+            <div class="md:w-1/2 p-12 overflow-y-auto">
+                <h2 id="m-title" class="text-4xl font-bold classic-title mb-2"></h2>
+                <p id="m-author" class="text-stone-400 mb-6 italic"></p>
+                <p id="m-desc" class="text-stone-600 leading-relaxed mb-8"></p>
+                <div class="bg-stone-50 p-6 rounded-3xl border mb-8 flex justify-between items-center">
+                    <span class="text-2xl font-black">Rs. <span id="m-price"></span></span>
+                    <button onclick="redeemPoints()" class="bg-teal-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Redeem 10 Pts</button>
+                </div>
+                <button id="buy-btn" class="w-full bg-stone-900 text-white py-5 rounded-2xl font-bold text-lg shadow-xl hover:bg-teal-600">Buy Now (+2 Pts)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="auth-modal" class="modal">
+        <div class="bg-white p-10 rounded-[2.5rem] w-full max-w-md text-center shadow-2xl">
+            <h2 class="text-2xl font-bold mb-6">User Login</h2>
+            <input type="text" id="u-name" placeholder="Enter Name" class="w-full p-4 border rounded-2xl mb-4 outline-none focus:ring-2 ring-teal-500">
+            <button onclick="handleLogin()" class="w-full bg-teal-600 text-white py-4 rounded-2xl font-bold">Enter Library</button>
+        </div>
+    </div>
+
+    <script>
+        let allBooks = JSON.parse(localStorage.getItem('liyavi_books')) || [];
+        let user = JSON.parse(localStorage.getItem('liyavi_user')) || null;
+        let categories = JSON.parse(localStorage.getItem('liyavi_cats')) || ['නව කතා', 'කෙටි කතා'];
+        let settings = JSON.parse(localStorage.getItem('liyavi_settings')) || { bgUrl: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66', mainTitle: 'පොත් කියවන අලුත්ම කලාව.', announcement: 'Welcome to Liyavi Premium Digital Library' };
+
+        window.onload = () => {
+            document.getElementById('loader').style.width = '100%';
+            setTimeout(() => { document.getElementById('welcome-screen').style.opacity='0'; setTimeout(()=>document.getElementById('welcome-screen').style.display='none', 1000); }, 2000);
+            applySettings(); updateUI(); renderBooks();
+        };
+
+        function toggleDarkMode() { document.body.classList.toggle('dark-mode'); }
+        function openNav() { document.getElementById("mySidenav").style.width = "280px"; }
+        function closeNav() { document.getElementById("mySidenav").style.width = "0"; }
+        function openAuth() { document.getElementById('auth-modal').style.display='flex'; }
+        function closeModal() { document.getElementById('book-modal').style.display='none'; }
+
+        function applySettings() {
+            document.getElementById('ann-text').innerText = settings.announcement;
+            document.getElementById('hero-section').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.5)), url('${settings.bgUrl}')`;
+            new Typed('#typed-text', { strings: [settings.mainTitle], typeSpeed: 80, loop: true });
+            document.getElementById('side-cats').innerHTML = `<a href="#" onclick="filterByCat('All')">සියලුම පොත්</a>` + categories.map(c => `<a href="#" onclick="filterByCat('${c}')">${c}</a>`).join('');
+        }
+
+        function updateUI() {
+            if(user) {
+                document.getElementById('login-btn').innerText = user.name;
+                document.getElementById('point-box').classList.remove('hidden');
+                document.getElementById('user-points').innerText = user.points;
+            }
+        }
+
+        function handleLogin() {
+            const n = document.getElementById('u-name').value;
+            if(!n) return;
+            user = { name: n, points: 0 };
+            let users = JSON.parse(localStorage.getItem('liyavi_all_users')) || [];
+            if(!users.find(u => u.name === n)) users.push(user);
+            localStorage.setItem('liyavi_all_users', JSON.stringify(users));
+            localStorage.setItem('liyavi_user', JSON.stringify(user));
+            location.reload();
+        }
+
+        function renderBooks(filterCat = 'All') {
+            const q = document.getElementById('searchBar').value.toLowerCase();
+            const shelf = document.getElementById('main-shelf');
+            let filtered = allBooks.filter(b => (filterCat === 'All' || b.category === filterCat) && b.title.toLowerCase().includes(q));
+            
+            shelf.innerHTML = filtered.map((b, i) => `
+                <div onclick="openModal('${b.title}')" class="group cursor-pointer">
+                    <div class="relative overflow-hidden rounded-[2rem] aspect-[3/4] shadow-lg"><img src="${b.cover}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700"></div>
+                    <h4 class="mt-4 font-bold truncate">${b.title}</h4>
+                    <p class="text-xs text-teal-600 font-black">${b.price} LKR</p>
+                </div>
+            `).join('');
+
+            const recent = allBooks.slice(0, 8);
+            document.getElementById('recent-scroll').innerHTML = [...recent, ...recent].map(b => `<img src="${b.cover}" class="h-44 w-32 object-cover mx-4 rounded-xl shadow-xl border-4 border-white">`).join('');
+        }
+
+        function filterByCat(c) { renderBooks(c); closeNav(); }
+
+        function openModal(title) {
+            const b = allBooks.find(x => x.title === title);
+            document.getElementById('m-title').innerText = b.title;
+            document.getElementById('m-author').innerText = b.author;
+            document.getElementById('m-price').innerText = b.price;
+            document.getElementById('m-desc').innerText = b.desc;
+            document.getElementById('m-img').src = b.cover;
+            document.getElementById('buy-btn').onclick = () => {
+                if(!user) return openAuth();
+                let orders = JSON.parse(localStorage.getItem('liyavi_orders')) || [];
+                orders.push({ user: user.name, book: b.title, price: b.price, date: new Date().toLocaleString(), status: 'Pending' });
+                localStorage.setItem('liyavi_orders', JSON.stringify(orders));
+                user.points += 2;
+                localStorage.setItem('liyavi_user', JSON.stringify(user));
+                window.open(`https://wa.me/94741642386?text=New Order: ${b.title} by ${user.name}`);
+            };
+            document.getElementById('book-modal').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
